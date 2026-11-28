@@ -143,9 +143,28 @@ class StudentController extends Controller
             ->where('code', $rawCode)
             ->first();
 
+        if (!$codeModel) {
+            return response()->json([
+                'success' => false,
+                'message' => 'كود التفعيل غير صحيح، يرجى التأكد من كتابة الكود الصحيح.',
+            ], 404);
+        }
+
+        // ── Expiration Check ─────────────────────────────────────────────────
+        if ($codeModel->status === 'expired' || ($codeModel->expires_at && $codeModel->expires_at->isPast())) {
+            if ($codeModel->status !== 'expired') {
+                $codeModel->update(['status' => 'expired']);
+            }
+            return response()->json([
+                'success' => false,
+                'message' => 'انتهت صلاحية كود التفعيل هذا. يرجى التواصل مع فريق الدعم الفني أو السنتر لتجديد الكود.',
+            ], 403);
+        }
+        // ────────────────────────────────────────────────────────────────────
+
         // ── Device Lock Check ────────────────────────────────────────────────
         // If code has a stored fingerprint and the incoming fingerprint doesn't match, block.
-        if ($codeModel && $codeModel->device_fingerprint && $incomingFingerprint) {
+        if ($codeModel->device_fingerprint && $incomingFingerprint) {
             if ($codeModel->device_fingerprint !== $incomingFingerprint) {
                 return response()->json([
                     'success' => false,
