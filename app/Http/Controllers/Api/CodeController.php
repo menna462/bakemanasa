@@ -257,6 +257,48 @@ class CodeController extends Controller
     }
 
     /**
+     * Reset device lock (clear device_fingerprint) for a single code.
+     */
+    public function resetDevice($id): JsonResponse
+    {
+        $code = ActivationCode::with(['lesson:id,title,duration', 'unit:id,title'])->findOrFail($id);
+
+        $code->update([
+            'device_fingerprint' => null,
+        ]);
+        $code->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم فك ربط الجهاز عن الكود بنجاح، يمكن للطالب الدخول من جهازه الآن.',
+            'data' => $this->formatCodeItem($code),
+        ]);
+    }
+
+    /**
+     * Bulk reset device lock for multiple codes.
+     */
+    public function bulkResetDevice(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'exists:activation_codes,id',
+        ], [
+            'ids.required' => 'يرجى تحديد الأكواد المطلوب فك ربطها.',
+        ]);
+
+        $count = ActivationCode::whereIn('id', $validated['ids'])->update([
+            'device_fingerprint' => null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => "تم فك ربط الجهاز عن {$count} كود بنجاح.",
+            'updatedCount' => $count,
+        ]);
+    }
+
+    /**
      * Bulk status update (e.g. mark as expired or suspend).
      */
     public function bulkStatus(Request $request): JsonResponse

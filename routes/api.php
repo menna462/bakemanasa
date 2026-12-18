@@ -57,7 +57,9 @@ Route::middleware('auth:sanctum')->prefix('admin')->group(function () {
         Route::get('/export', [CodeController::class, 'export']);
         Route::post('/bulk-delete', [CodeController::class, 'bulkDestroy']);
         Route::post('/bulk-status', [CodeController::class, 'bulkStatus']);
+        Route::post('/bulk-reset-device', [CodeController::class, 'bulkResetDevice']);
         Route::get('/{id}', [CodeController::class, 'show']);
+        Route::post('/{id}/reset-device', [CodeController::class, 'resetDevice']);
         Route::delete('/{id}', [CodeController::class, 'destroy']);
     });
 

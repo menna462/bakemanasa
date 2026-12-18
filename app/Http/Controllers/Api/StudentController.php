@@ -59,6 +59,7 @@ class StudentController extends Controller
         // ── Device Locking Logic ─────────────────────────────────────────────
         // If code is already in use (status = 'used'), verify device fingerprint.
         // If a different device tries to use it, block access.
+        // If device_fingerprint was reset to null by an admin, bind it to this device.
         if ($codeModel->status === 'used' && $incomingFingerprint) {
             $storedFingerprint = $codeModel->device_fingerprint;
             if ($storedFingerprint && $storedFingerprint !== $incomingFingerprint) {
@@ -67,7 +68,9 @@ class StudentController extends Controller
                     'message' => 'هذا الكود مرتبط بجهاز آخر ولا يمكن استخدامه على جهازك الحالي. إذا كنت تعتقد أن هذا خطأ، تواصل مع فريق الدعم الفني.',
                 ], 403);
             }
-            // Same device — allow access through (fall to response below)
+            if (!$storedFingerprint) {
+                $codeModel->update(['device_fingerprint' => $incomingFingerprint]);
+            }
         }
         // ────────────────────────────────────────────────────────────────────
 
